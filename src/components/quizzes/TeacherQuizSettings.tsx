@@ -182,7 +182,7 @@ export function TeacherQuizSettings({ quiz, courseId, onUpdate, onTabChange }: T
 
           <div className="flex items-center gap-4">
             <label className="w-1/3 text-[14px] font-bold text-[#374151]">Grading method</label>
-            <select value={form.gradingMethod} onChange={e => setForm({ ...form, gradingMethod: e.target.value })}
+            <select value={form.gradingMethod} onChange={e => setForm({ ...form, gradingMethod: e.target.value as typeof form.gradingMethod })}
               className="flex-1 border border-[#E5E7EB] rounded-lg px-4 py-2 text-[14px]">
               <option value="Highest Grade">Highest Grade</option>
               <option value="Average Grade">Average Grade</option>

@@ -28,7 +28,6 @@ export async function uploadMedia(file: File, onProgress?: (percent: number) => 
   const formData = new FormData();
   formData.append('file', file);
   const response = await axiosInstance.post<{ data: CloudinaryFile }>('/Media/upload', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
     timeout: 180000,
     onUploadProgress: ({ loaded, total }) => {
       if (total) onProgress?.(Math.min(100, Math.round(loaded / total * 100)));

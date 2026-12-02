@@ -83,7 +83,7 @@ export const adminApi = {
     axiosInstance.delete(`/Admin/courses/${id}`),
 
   toggleCoursePublish: (id: string, isPublished: boolean) =>
-    axiosInstance.put<GetCourseResponse>(`/Course/${id}`, { id, isPublished }),
+    axiosInstance.patch<GetCourseResponse>(`/Admin/courses/${id}/publish`, { isPublished }),
 
   // ========== STATISTICS ==========
   getUserStatistics: (startDate?: string, endDate?: string) =>

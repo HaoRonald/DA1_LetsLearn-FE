@@ -488,7 +488,7 @@ export function CourseTab({ course, onUpdate }: CourseTabProps) {
       <div className="space-y-4">
         {course.sections && course.sections.length > 0 ? (
           <Accordion
-            type="multiple"
+            multiple
             defaultValue={course.sections.map((s) => s.id)}
             className="w-full"
           >

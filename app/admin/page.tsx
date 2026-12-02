@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import MainLayout from "@/components/layout/MainLayout";
@@ -45,6 +45,10 @@ import {
 import { toast } from "sonner";
 
 export default function AdminPage() {
+  return <Suspense fallback={<div className="min-h-screen bg-slate-50" aria-label="Loading admin dashboard" />}><AdminPageContent /></Suspense>;
+}
+
+function AdminPageContent() {
   const { user, isAuthenticated, logout, isLoading: authLoading } = useAuth();
   const searchParams = useSearchParams();
   const router = useRouter();

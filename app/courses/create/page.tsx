@@ -132,7 +132,7 @@ export default function CreateCoursePage() {
 
               <div className="flex flex-col gap-2">
                 <label className="text-[16px] font-bold text-[#374151]">Visibility</label>
-                <Select value={visibility} onValueChange={setVisibility}>
+                <Select value={visibility} onValueChange={(value) => setVisibility(value ?? "private")}>
                   <SelectTrigger className="w-full h-12 border-[#E5E7EB] rounded-xl text-[15px]">
                     <SelectValue placeholder="Select visibility" />
                   </SelectTrigger>

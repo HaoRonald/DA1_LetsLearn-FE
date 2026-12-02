@@ -41,7 +41,7 @@ export default function Navbar() {
             {isAuthenticated ? (
               <>
                 <span className="text-sm text-gray-700 hidden sm:block">
-                  Xin chào, <strong>{user?.name}</strong>
+                  Xin chào, <strong>{user?.username}</strong>
                 </span>
                 <button
                   onClick={logout}

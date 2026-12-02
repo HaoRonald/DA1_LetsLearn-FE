@@ -12,6 +12,10 @@ const axiosInstance = axios.create({
 // Request interceptor: Không cần gán header thủ công vì BE dùng Cookie
 axiosInstance.interceptors.request.use(
   (config) => {
+    // Keep FormData intact and let the browser supply the multipart boundary.
+    if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+      config.headers.set("Content-Type", false);
+    }
     return config;
   },
   (error) => Promise.reject(error),

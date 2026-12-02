@@ -17,7 +17,6 @@ export function uploadAiDocument(
   return axiosInstance
     .post<AiDocumentUploadResponse>("/ai/questions/documents", formData, {
       params: { courseId },
-      headers: { "Content-Type": "multipart/form-data" },
       timeout: 60000,
     })
     .then((r) => r.data);

@@ -65,7 +65,7 @@ export function ActivitiesTab({ course }: ActivitiesTabProps) {
             Manage and track your assignments and tests
           </p>
         </div>
-        <Select defaultValue="All" onValueChange={setFilter}>
+        <Select defaultValue="All" onValueChange={(value) => setFilter(value ?? "All")}>
           <SelectTrigger className="w-full sm:w-[200px] h-11 border-[#E5E7EB] text-[#6B7280] rounded-xl bg-white shadow-sm font-bold">
             <SelectValue placeholder="Select topic" />
           </SelectTrigger>

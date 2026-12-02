@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   Menu,
   Plus,
@@ -182,7 +182,7 @@ function AiDailyBooster() {
   );
 }
 
-export default function MainLayout({
+function MainLayoutContent({
   children,
   headerTitle,
   immersive = false,
@@ -584,5 +584,17 @@ export default function MainLayout({
         </div>}
       </div>
     </div>
+  );
+}
+
+export default function MainLayout(props: {
+  children: React.ReactNode;
+  headerTitle?: React.ReactNode;
+  immersive?: boolean;
+}) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+      <MainLayoutContent {...props} />
+    </Suspense>
   );
 }

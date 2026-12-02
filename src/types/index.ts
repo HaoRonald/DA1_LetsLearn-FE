@@ -29,6 +29,25 @@ export interface PaginatedResponse<T> {
   totalPages: number;
 }
 
+// Legacy lesson/vocabulary client contracts. These routes currently return 501 until
+// the backend modules are implemented; keep the types explicit rather than using any.
+export interface Lesson {
+  id: string;
+  title: string;
+  description: string;
+  level: string;
+  createdAt: string;
+}
+
+export interface Vocabulary {
+  id: string;
+  lessonId: string;
+  word: string;
+  meaning: string;
+  pronunciation?: string;
+  example?: string;
+}
+
 // ========== Course / Section / Topic ==========
 export interface Topic {
   id: string;

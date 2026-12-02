@@ -517,7 +517,7 @@ function CoursesSection() {
             const isFree = !course.price || course.price === 0;
             const priceText = isFree
               ? "FREE"
-              : `${course.price.toLocaleString()} VND`;
+              : `${(course.price ?? 0).toLocaleString()} VND`;
 
             return (
               <div

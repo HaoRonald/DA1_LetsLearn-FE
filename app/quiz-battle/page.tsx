@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Crown, LoaderCircle, Radio, Rocket, Swords, Timer, Trophy, Users, Zap } from "lucide-react";
+import { Check, Copy, Crown, LoaderCircle, Minus, Plus, Radio, Rocket, Swords, Timer, Trophy, Users, Zap } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { courseApi, type CourseResponse } from "@/services/courseService";
@@ -116,7 +116,14 @@ function QuizBattleRoom({ user }: { user: User }) {
               <option value="mixed">Mixed · balanced</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
             </select>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-semibold text-slate-200">Questions {questionIds.length > 0 && <span className="font-normal text-slate-400">({questionIds.length} selected)</span>}<input type="number" min={1} max={100} value={questionCount} onChange={e => setQuestionCount(Math.max(1, Number(e.target.value) || 1))} disabled={questionIds.length > 0} className="mt-2 w-full rounded-xl border border-white/10 bg-[#111318] px-3 py-2.5 font-normal text-white disabled:text-slate-400" /></label>
+              <div className="text-sm font-semibold text-slate-200">
+                <label htmlFor="battle-question-count">Questions {questionIds.length > 0 && <span className="font-normal text-slate-400">({questionIds.length} selected)</span>}</label>
+                <div className="mt-2 flex items-center gap-2">
+                  <button type="button" aria-label="Decrease question count" onClick={() => setQuestionCount(count => Math.max(1, count - 1))} disabled={questionIds.length > 0 || questionCount <= 1} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#111318] text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"><Minus className="h-4 w-4" /></button>
+                  <input id="battle-question-count" type="number" min={1} max={100} step={1} value={questionCount} onChange={e => { const value = Number(e.target.value); setQuestionCount(Math.min(100, Math.max(1, Number.isFinite(value) ? value : 1))); }} disabled={questionIds.length > 0} className="min-w-0 w-full rounded-xl border border-white/10 bg-[#111318] px-3 py-2.5 text-center font-normal text-white disabled:text-slate-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+                  <button type="button" aria-label="Increase question count" onClick={() => setQuestionCount(count => Math.min(100, count + 1))} disabled={questionIds.length > 0 || questionCount >= 100} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#111318] text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"><Plus className="h-4 w-4" /></button>
+                </div>
+              </div>
               <label className="text-sm font-semibold text-slate-200">Seconds per question<input type="number" min={5} max={300} step={5} value={secondsPerQuestion} onChange={e => setSecondsPerQuestion(Math.max(5, Number(e.target.value) || 5))} className="mt-2 w-full rounded-xl border border-white/10 bg-[#111318] px-3 py-2.5 font-normal text-white" /></label>
             </div>
             {bankCourseId === courseId && bankQuestions.length > 0 && <div className="mt-5"><div className="mb-2 flex items-center justify-between gap-3"><div><h3 className="text-sm font-bold text-slate-200">Pick from your question bank</h3><p className="text-xs text-slate-400">Optional. Leave unselected to draw randomly.</p></div>{questionIds.length > 0 && <button onClick={() => setQuestionIds([])} className="text-xs font-semibold text-slate-200">Clear</button>}</div><div className="max-h-52 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-[#111318] p-2">{bankQuestions.map(q => <label key={q.id} className="flex cursor-pointer items-start gap-2 rounded-lg p-2 text-sm text-slate-300 hover:bg-white/[0.05]"><input type="checkbox" checked={questionIds.includes(q.id)} onChange={e => setQuestionIds(current => e.target.checked ? [...current, q.id] : current.filter(id => id !== q.id))} className="mt-1 accent-slate-400" /><span className="line-clamp-2">{q.questionText || q.questionName || "Untitled question"}</span></label>)}</div></div>}
