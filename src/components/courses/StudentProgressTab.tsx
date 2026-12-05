@@ -295,6 +295,7 @@ export function StudentProgressTab({ course }: StudentProgressTabProps) {
   const [students, setStudents] = useState<CourseStudentProgressDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'completed' | 'in_progress' | 'not_started'>('all');
   const [selected, setSelected] = useState<CourseStudentProgressDto | null>(null);
@@ -308,10 +309,12 @@ export function StudentProgressTab({ course }: StudentProgressTabProps) {
       setStudents(res.data);
     } catch (err: any) {
       console.error('Failed to fetch students progress:', err);
+      if (err?.response?.status === 403) {
+        setAccessDenied(true);
+        return;
+      }
       const msg =
-        err?.response?.status === 403
-          ? 'Only course creators, teachers or admins can view student progress.'
-          : 'Could not load student progress data';
+        'Could not load student progress data';
       setError(msg);
       toast.error(msg);
     } finally {
@@ -375,6 +378,8 @@ export function StudentProgressTab({ course }: StudentProgressTabProps) {
   }, [students, search, filter]);
 
   // ── Error state ────────────────────────────────────────────────────────────
+  if (accessDenied) return null;
+
   if (!loading && error) {
     return (
       <div className="w-full py-16 flex flex-col items-center justify-center gap-4 text-center">

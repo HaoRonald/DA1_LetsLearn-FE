@@ -15,13 +15,18 @@ import { DashboardTab } from '@/components/courses/DashboardTab';
 import AiQuestionGenerationPage from '@/components/ai-questions/AiQuestionGenerationPage';
 import { ProgressTab } from '@/components/courses/ProgressTab';
 import { StudentProgressTab } from '@/components/courses/StudentProgressTab';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function CourseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const unwrappedParams = React.use(params);
   const router = useRouter();
+  const { user } = useAuth();
   const [course, setCourse] = useState<CourseResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const canViewStudentProgress =
+    user?.role === 'Admin' ||
+    (user?.role === 'Teacher' && user.id.toLowerCase() === course?.creatorId.toLowerCase());
 
   const fetchCourse = React.useCallback(async () => {
     try {
@@ -117,12 +122,14 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
                 My Progress
               </TabsTrigger>
 
-              <TabsTrigger 
-                value="student-progress" 
-                className="flex-none w-auto bg-transparent h-auto px-2 pb-1.5 pt-1 text-[13px] md:text-[14px] font-bold text-[#9CA3AF] hover:text-[#6B7280] data-[state=active]:text-[#3B82F6] data-[state=active]:bg-transparent data-[state=active]:border-b-[3px] data-[state=active]:border-[#3B82F6] data-[state=active]:shadow-none rounded-sm transition-all"
-              >
-                Student Progress
-              </TabsTrigger>
+              {canViewStudentProgress && (
+                <TabsTrigger
+                  value="student-progress"
+                  className="flex-none w-auto bg-transparent h-auto px-2 pb-1.5 pt-1 text-[13px] md:text-[14px] font-bold text-[#9CA3AF] hover:text-[#6B7280] data-[state=active]:text-[#3B82F6] data-[state=active]:bg-transparent data-[state=active]:border-b-[3px] data-[state=active]:border-[#3B82F6] data-[state=active]:shadow-none rounded-sm transition-all"
+                >
+                  Student Progress
+                </TabsTrigger>
+              )}
 
             </TabsList>
           </div>
@@ -152,9 +159,11 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
               <ProgressTab course={course} />
             </TabsContent>
 
-            <TabsContent value="student-progress" className="mt-0 outline-none">
-              <StudentProgressTab course={course} />
-            </TabsContent>
+            {canViewStudentProgress && (
+              <TabsContent value="student-progress" className="mt-0 outline-none">
+                <StudentProgressTab course={course} />
+              </TabsContent>
+            )}
           </div>
 
         </Tabs>

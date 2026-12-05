@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   BookOpen,
   CheckCircle2,
-  Circle,
+  ListChecks,
   Eye,
   Loader2,
   Trophy,
@@ -280,19 +280,19 @@ function Sparkline({ scores, threshold }: { scores: number[]; threshold?: number
 function TrendBadge({ trend, delta }: { trend?: string | null; delta?: number | null }) {
   if (!trend || trend === 'stable') {
     return delta !== undefined && delta !== null ? (
-      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500">
-        <Minus className="w-3 h-3" /> Ổn định
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
+        <Minus className="h-3.5 w-3.5" /> Điểm ổn định
       </span>
     ) : null;
   }
   if (trend === 'improving') return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
-      <TrendingUp className="w-3 h-3" /> Đang cải thiện {delta != null ? `(+${Math.abs(delta).toFixed(1)}%)` : ''}
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+      <TrendingUp className="h-3.5 w-3.5" /> Điểm đang tăng
     </span>
   );
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold border border-rose-200">
-      <TrendingDown className="w-3 h-3" /> Điểm đang giảm {delta != null ? `(${delta.toFixed(1)}%)` : ''}
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">
+      <TrendingDown className="h-3.5 w-3.5" /> Điểm đang giảm
     </span>
   );
 }
@@ -319,49 +319,105 @@ function HealthGauge({ score }: { score: number }) {
         </div>
       </div>
       <div>
-        <p className="text-xs font-bold" style={{ color }}>{label}</p>
-        <p className="text-[10px] text-slate-400">Sức khỏe học tập</p>
+        <p className="text-sm font-bold" style={{ color }}>{label}</p>
+        <p className="text-xs text-slate-500">Sức khỏe</p>
       </div>
     </div>
   );
 }
 
-// ── Section health heatmap ────────────────────────────────────────────────────
-function SectionHeatmap({ sections }: { sections: import('@/services/learningRecommendationService').SectionHealthDto[] }) {
+// ── Section health chart ──────────────────────────────────────────────────────
+function SectionHealthChart({ sections }: { sections: import('@/services/learningRecommendationService').SectionHealthDto[] }) {
   if (!sections || sections.length === 0) return null;
   const colorMap: Record<string, string> = {
-    healthy:     'bg-emerald-100 text-emerald-800 border-emerald-200',
-    at_risk:     'bg-amber-100 text-amber-800 border-amber-200',
-    critical:    'bg-rose-100 text-rose-800 border-rose-200',
-    not_started: 'bg-slate-100 text-slate-500 border-slate-200',
-  };
-  const dotMap: Record<string, string> = {
-    healthy: 'bg-emerald-500', at_risk: 'bg-amber-500',
-    critical: 'bg-rose-500', not_started: 'bg-slate-300',
+    healthy: 'bg-emerald-500',
+    at_risk: 'bg-amber-500',
+    critical: 'bg-rose-500',
+    not_started: 'bg-slate-300',
   };
   return (
-    <div className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Sức khỏe theo chương</p>
-      <div className="flex flex-wrap gap-2">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h4 className="text-sm font-semibold text-slate-800">Điểm theo chương</h4>
+        <span className="text-xs text-slate-500">Thang điểm 100</span>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
         {sections.map((s) => (
-          <div
-            key={s.sectionId}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold ${colorMap[s.healthStatus] ?? colorMap.not_started}`}
-            title={`Hoàn thành: ${s.completionPercent}% · Quiz TB: ${s.avgQuizScore != null ? s.avgQuizScore + '%' : 'N/A'} · Điểm: ${s.healthScore}/100`}
-          >
-            <span className={`w-2 h-2 rounded-full shrink-0 ${dotMap[s.healthStatus]}`} />
-            <span className="truncate max-w-[120px]">{s.sectionTitle || `Chương ${s.position}`}</span>
-            <span className="opacity-60">{s.healthScore}</span>
+          <div key={s.sectionId} className="min-w-0" title={`${s.sectionTitle || `Chương ${s.position}`} · ${s.healthScore}/100`}>
+            <div
+              className="relative h-32 overflow-hidden rounded-lg bg-slate-50"
+              role="img"
+              aria-label={`${s.sectionTitle || `Chương ${s.position}`}: ${s.healthScore} trên 100`}
+            >
+              <div className="absolute inset-x-0 top-0 border-t border-dashed border-slate-200" />
+              <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-200" />
+              <div className="absolute inset-x-0 bottom-0 border-t border-slate-200" />
+              <span
+                className="absolute inset-x-0 z-10 text-center text-xs font-semibold tabular-nums text-slate-700"
+                style={{ bottom: `calc(${Math.max(5, Math.min(100, s.healthScore))}% + 3px)` }}
+              >
+                {s.healthScore}
+              </span>
+              <div className="absolute inset-x-0 bottom-0 top-0 flex items-end justify-center px-5">
+                <div
+                  className={`w-full max-w-10 rounded-t-md ${colorMap[s.healthStatus] ?? colorMap.not_started}`}
+                  style={{ height: `${Math.max(3, Math.min(100, s.healthScore))}%` }}
+                />
+              </div>
+            </div>
+            <p className="mt-2 truncate text-xs font-medium text-slate-700" title={s.sectionTitle || `Chương ${s.position}`}>
+              {s.sectionTitle || `Chương ${s.position}`}
+            </p>
+            <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-100" title={`Hoàn thành ${s.completionPercent}%`}>
+              <div className="h-full rounded-full bg-indigo-400" style={{ width: `${Math.max(0, Math.min(100, s.completionPercent))}%` }} />
+            </div>
           </div>
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-3 text-[10px] text-slate-400">
-        <span><span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1" />Tốt (≥75)</span>
-        <span><span className="inline-block w-2 h-2 rounded-full bg-amber-500 mr-1" />Cần chú ý (45–74)</span>
-        <span><span className="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1" />Nguy hiểm (&lt;45)</span>
-        <span><span className="inline-block w-2 h-2 rounded-full bg-slate-300 mr-1" />Chưa bắt đầu</span>
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" />Tốt</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" />Cần chú ý</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-500" />Cần ôn</span>
+        <span className="ml-auto inline-flex items-center gap-1.5"><span className="h-1 w-3 rounded-full bg-indigo-400" />Tiến độ hoàn thành</span>
       </div>
-    </div>
+    </section>
+  );
+}
+
+function CourseProgressChart({
+  completed,
+  total,
+  toReview,
+}: {
+  completed: number;
+  total: number;
+  toReview: number;
+}) {
+  const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+  return (
+    <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h4 className="text-sm font-semibold text-slate-800">Tiến độ khóa học</h4>
+          <p className="mt-1 text-xs text-slate-500">Nội dung đã hoàn thành</p>
+        </div>
+        <span className="text-2xl font-bold tabular-nums tracking-tight text-indigo-700">{percent}%</span>
+      </div>
+      <div
+        className="mt-5 h-4 overflow-hidden rounded-full bg-slate-100"
+        role="img"
+        aria-label={`Đã hoàn thành ${completed} trên ${total} nội dung, ${percent}%`}
+      >
+        <div
+          className="h-full rounded-full bg-indigo-500 transition-[width] duration-500"
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-3 text-sm">
+        <span className="font-medium tabular-nums text-slate-700">{completed} / {total} nội dung</span>
+        {toReview > 0 && <span className="text-amber-700">{toReview} cần ôn</span>}
+      </div>
+    </section>
   );
 }
 
@@ -640,22 +696,18 @@ export function ProgressTab({ course }: ProgressTabProps) {
       {/* ── Inactivity Warning Banner ─────────────────────────────────────── */}
       {!recommendationsLoading && recommendations?.analysis &&
         recommendations.analysis.inactiveDays >= 3 && (
-        <div className={`flex items-center gap-3 rounded-2xl border px-5 py-3.5 ${
+        <div className={`flex items-center gap-3 rounded-xl border px-4 py-2.5 ${
           recommendations.analysis.inactiveDays >= 7
             ? 'border-rose-200 bg-rose-50'
             : 'border-amber-200 bg-amber-50'
         }`}>
-          <Flame className={`w-5 h-5 shrink-0 ${
+          <Flame className={`h-4 w-4 shrink-0 ${
             recommendations.analysis.inactiveDays >= 7 ? 'text-rose-500' : 'text-amber-500'
           }`} />
-          <p className={`text-sm font-semibold ${
-            recommendations.analysis.inactiveDays >= 7 ? 'text-rose-700' : 'text-amber-700'
-          }`}>
-            {recommendations.analysis.inactiveDays >= 7
-              ? `⚠️ Bạn chưa học trong ${recommendations.analysis.inactiveDays} ngày — kiến thức đang phai nhạt dần!`
-              : `💡 Bạn chưa học trong ${recommendations.analysis.inactiveDays} ngày. Hãy học đều đặn để giữ kiến thức nhé!`
-            }
-          </p>
+          <span className={`text-sm font-semibold tabular-nums ${recommendations.analysis.inactiveDays >= 7 ? 'text-rose-700' : 'text-amber-700'}`}>
+            {recommendations.analysis.inactiveDays} ngày chưa học
+          </span>
+          <span className="text-sm text-slate-600">Ôn lại để nhớ lâu hơn</span>
         </div>
       )}
 
@@ -669,9 +721,7 @@ export function ProgressTab({ course }: ProgressTabProps) {
               </div>
               <div>
                 <h3 className="text-lg font-bold tracking-tight text-slate-900">Kết quả phân tích học tập</h3>
-                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-500">
-                  Hệ thống phân tích tiến độ, kết quả, xu hướng điểm và suy giảm theo thời gian để gợi ý cá nhân hóa.
-                </p>
+                <p className="mt-1 text-sm text-slate-500">Tiến độ và điểm theo từng chương</p>
               </div>
             </div>
             <div className="flex items-center gap-3 flex-wrap justify-end">
@@ -681,70 +731,76 @@ export function ProgressTab({ course }: ProgressTabProps) {
               {visibleRecommendations.length > 0 && (
                 <div className="inline-flex w-fit items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
                   <Target className="h-4 w-4 text-indigo-600" />
-                  <span><strong className="font-semibold text-slate-900">{visibleRecommendations.length}</strong> gợi ý</span>
+                  <span><strong className="font-semibold text-slate-900">{visibleRecommendations.length}</strong> mục cần xem</span>
                 </div>
               )}
             </div>
           </div>
         </div>
 
-        <div className="bg-slate-50/70 p-4 sm:p-6 space-y-4">
-
-          {/* ── Key Insights ─────────────────────────────────────────────── */}
-          {!recommendationsLoading && recommendations?.analysis?.keyInsights &&
-            recommendations.analysis.keyInsights.length > 0 && (
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600 mb-2">Điểm nổi bật</p>
-              <ul className="space-y-1">
-                {recommendations.analysis.keyInsights.map((insight, i) => (
-                  <li key={i} className="text-sm text-slate-700 leading-relaxed">{insight}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* ── Analysis stats ───────────────────────────────────────────── */}
+        <div className="space-y-4 bg-slate-50/70 p-4 sm:p-6">
           {!recommendationsLoading && recommendations?.analysis && (
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Hệ thống đã xem xét</p>
-              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-700">
-                <span><strong className="font-semibold text-slate-900">{recommendations.analysis.topicsInCourse}</strong> nội dung trong khóa</span>
-                <span><strong className="font-semibold text-slate-900">{recommendations.analysis.completedTopics}</strong> đã hoàn thành</span>
-                <span><strong className="font-semibold text-slate-900">{recommendations.analysis.quizAttemptsReviewed}/{recommendations.analysis.quizAttemptsFound}</strong> lần làm quiz được dùng</span>
-                <span><strong className="font-semibold text-slate-900">{recommendations.analysis.gradedAssignmentsReviewed}/{recommendations.analysis.assignmentSubmissionsFound}</strong> bài tập đã chấm</span>
-                <span><strong className="font-semibold text-slate-900">{recommendations.analysis.weakTopicsFound}</strong> nội dung yếu</span>
-                {recommendations.analysis.stuckTopicsCount > 0 && (
-                  <span className="text-rose-600 font-semibold">{recommendations.analysis.stuckTopicsCount} nội dung đang bị bỏ dở</span>
-                )}
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-400">{recommendations.analysis.method}</p>
+            <div className="grid gap-4 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.7fr)]">
+              <CourseProgressChart
+                completed={recommendations.analysis.completedTopics}
+                total={recommendations.analysis.topicsInCourse}
+                toReview={recommendations.analysis.weakTopicsFound}
+              />
+              <SectionHealthChart sections={recommendations.analysis.sectionHealthItems} />
             </div>
           )}
 
-          {/* ── Section Health Heatmap ───────────────────────────────────── */}
-          {!recommendationsLoading && recommendations?.analysis?.sectionHealthItems &&
-            recommendations.analysis.sectionHealthItems.length > 0 && (
-            <SectionHeatmap sections={recommendations.analysis.sectionHealthItems} />
+          {!recommendationsLoading && recommendations?.analysis && (
+            <details className="group rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <summary className="cursor-pointer list-none text-sm font-medium text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                <span className="flex items-center justify-between gap-3">
+                  <span>Chi tiết số liệu</span>
+                  <span aria-hidden="true" className="text-slate-400 transition-transform group-open:rotate-180">⌄</span>
+                </span>
+              </summary>
+              <div className="mt-3 grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+                <p className="text-sm text-slate-600">Quiz: <strong className="text-slate-900">{recommendations.analysis.quizAttemptsReviewed}/{recommendations.analysis.quizAttemptsFound}</strong> lượt</p>
+                <p className="text-sm text-slate-600">Bài tập: <strong className="text-slate-900">{recommendations.analysis.gradedAssignmentsReviewed}/{recommendations.analysis.assignmentSubmissionsFound}</strong> bài đã chấm</p>
+                <p className="text-sm text-slate-600">Cần ôn: <strong className="text-slate-900">{recommendations.analysis.weakTopicsFound}</strong> mục</p>
+                <p className="text-sm text-slate-600">Đang dở: <strong className="text-slate-900">{recommendations.analysis.stuckTopicsCount}</strong> mục</p>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-slate-500">{recommendations.analysis.method}</p>
+            </details>
           )}
 
           {/* ── Recommendation cards ─────────────────────────────────────── */}
           {recommendationsLoading ? (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-4">
               {[0, 1].map((i) => (
                 <div key={i} className="h-28 animate-pulse rounded-2xl border border-white bg-white/80" />
               ))}
             </div>
           ) : visibleRecommendations.length ? (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-4">
               {visibleRecommendations.map((item) => {
                 const href = getTopicHref(item.topicType, item.topicId, course.id);
                 const hasScore = item.scorePercent != null;
                 const isStuck = item.isStuck === true;
                 const isDeclining = item.trend === 'declining';
                 const sparklineScores = item.recentResults?.map(r => r.scorePercent) ?? [];
+                const score = item.scorePercent == null ? null : Math.round(Number(item.scorePercent));
+                const adjustedScore = item.decayAdjustedScore == null
+                  ? score
+                  : Math.round(Number(item.decayAdjustedScore));
+                const threshold = Math.round(Number(item.passThresholdPercent ?? 60));
+                const daysSince = item.daysSinceLastAccess;
+                const friendlyReason = isStuck
+                  ? 'Bạn đang làm dở phần này.'
+                  : adjustedScore != null && adjustedScore < threshold
+                    ? `Điểm ước tính hiện tại là ${adjustedScore}%, thấp hơn mốc đạt ${threshold}%. Làm lại bài để nhớ chắc hơn.`
+                    : isDeclining
+                      ? 'Điểm gần đây đang giảm. Ôn lại phần này để củng cố kiến thức.'
+                      : daysSince != null && daysSince >= 7
+                        ? `Đã ${daysSince} ngày bạn chưa ôn phần này. Ôn lại sẽ giúp nhớ lâu hơn.`
+                        : item.reason;
 
                 const cardBorder = isStuck
-                  ? 'border-amber-200 bg-amber-50/30'
+                  ? 'border-amber-200 bg-white'
                   : isDeclining
                     ? 'border-rose-200 bg-rose-50/20'
                     : item.priority === 'high'
@@ -754,10 +810,10 @@ export function ProgressTab({ course }: ProgressTabProps) {
                 return (
                   <article
                     key={`${item.topicId}-${item.evidenceLabel}`}
-                    className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 transition-all hover:shadow-md sm:p-5 ${cardBorder}`}
+                    className={`min-w-0 rounded-2xl border p-4 transition-shadow hover:shadow-sm sm:p-5 ${cardBorder}`}
                   >
                     <div className="flex items-start gap-3">
-                      <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                      <div className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                         isStuck ? 'bg-amber-100 text-amber-600'
                         : item.priority === 'high' ? 'bg-rose-50 text-rose-600'
                         : 'bg-slate-100 text-slate-600'
@@ -766,35 +822,50 @@ export function ProgressTab({ course }: ProgressTabProps) {
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        {/* Title row */}
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="line-clamp-2 text-sm font-bold leading-snug text-slate-900">{item.title}</h4>
-                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">{topicTypeLabel(item.topicType)}</span>
-                          {isStuck && (
-                            <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 border border-amber-200">⏸ Bị bỏ dở</span>
-                          )}
-                          {item.priority === 'high' && !isStuck && (
-                            <span className="rounded bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">Cần ôn tập</span>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                              <h4 className="text-base font-semibold leading-snug text-slate-900">{item.title}</h4>
+                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{topicTypeLabel(item.topicType)}</span>
+                              {isStuck && (
+                                <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Đang làm dở</span>
+                              )}
+                              {item.priority === 'high' && !isStuck && (
+                                <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Nên ôn lại</span>
+                              )}
+                            </div>
+                          </div>
+                          {href ? (
+                            <button
+                              type="button"
+                              onClick={() => router.push(href)}
+                              className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 active:scale-[0.98]"
+                            >
+                              {item.actionLabel}
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </button>
+                          ) : (
+                            <span className="text-xs font-medium text-slate-400">Chưa có liên kết</span>
                           )}
                         </div>
 
                         {/* Trend badge */}
                         {item.trend && (
-                          <div className="mt-1.5">
+                          <div className="mt-1">
                             <TrendBadge trend={item.trend} delta={item.trendDelta} />
                           </div>
                         )}
 
-                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.reason}</p>
+                        <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600">{friendlyReason}</p>
 
                         {/* Score section với sparkline */}
                         {hasScore && (
-                          <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                          <div className="mt-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3">
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex-1">
-                                <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-semibold">
-                                  <span className="text-slate-600">Điểm gốc (weighted)</span>
-                                  <span className="text-rose-600">{Math.round(Number(item.scorePercent))}%</span>
+                                <div className="mb-2 flex items-end justify-between gap-2">
+                                  <span className="text-sm font-medium text-slate-700">Điểm ôn tập</span>
+                                  <span className="text-lg font-bold tabular-nums text-slate-900">{score}%</span>
                                 </div>
                                 <div className="relative h-2 overflow-visible rounded-full bg-slate-200">
                                   <div
@@ -808,82 +879,79 @@ export function ProgressTab({ course }: ProgressTabProps) {
                                     <span
                                       className="absolute -top-0.5 h-3 w-0.5 bg-slate-700"
                                       style={{ left: `${Math.min(100, Number(item.passThresholdPercent))}%` }}
-                                      title={`Ngưỡng ${item.passThresholdPercent}%`}
+                                      title={`Mốc đạt ${item.passThresholdPercent}%`}
                                     />
                                   )}
                                 </div>
-                                {/* Decay adjusted score */}
+                                {item.passThresholdPercent != null && (
+                                  <p className="mt-1.5 text-xs text-slate-500">Vạch đánh dấu là mốc đạt {threshold}%</p>
+                                )}
+                                {/* Điểm ước tính có tính đến thời gian */}
                                 {item.decayAdjustedScore != null && (
-                                  <div className="mt-2 text-[10px] text-slate-500 flex items-center gap-1.5">
-                                    <span>Sau decay ({((item.decayFactor ?? 1) * 100).toFixed(0)}%):</span>
-                                    <span className="font-semibold text-slate-700">{Math.round(item.decayAdjustedScore)}%</span>
+                                  <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-slate-600">
+                                    <span>Điểm ước tính hiện tại:</span>
+                                    <span className="font-semibold tabular-nums text-slate-900">{Math.round(item.decayAdjustedScore)}%</span>
                                     {item.daysSinceLastAccess != null && item.daysSinceLastAccess > 0 && (
-                                      <span className="text-slate-400">· {item.daysSinceLastAccess} ngày trước</span>
+                                      <span className="text-slate-500">· lần ôn gần nhất {item.daysSinceLastAccess} ngày trước</span>
                                     )}
                                   </div>
                                 )}
-                                <div className="mt-1 flex flex-wrap gap-x-3 text-[10px] text-slate-400">
-                                  {item.attemptCount != null && <span>{item.attemptCount} lần được dùng</span>}
-                                  {item.passThresholdPercent != null && <span>Mốc: {item.passThresholdPercent}%</span>}
-                                </div>
                               </div>
                               {/* Sparkline */}
                               {sparklineScores.length >= 2 && (
                                 <div className="shrink-0 pt-1">
                                   <Sparkline scores={sparklineScores} threshold={item.passThresholdPercent ?? undefined} />
-                                  <p className="mt-0.5 text-center text-[9px] text-slate-400">Xu hướng điểm</p>
+                                  <p className="mt-1 text-center text-xs text-slate-500">Điểm qua các lần làm</p>
                                 </div>
                               )}
                             </div>
                           </div>
                         )}
 
-                        {/* Evidence panel */}
-                        <div className="mt-3 rounded-lg border border-slate-200 px-3 py-2.5">
-                          <p className="text-xs font-semibold text-slate-700">Vì sao nội dung này được gợi ý</p>
-                          <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.analysisBasis || item.evidenceLabel}</p>
-                          {item.sectionTitle && <p className="mt-1 text-[11px] text-slate-500">Phần: {item.sectionTitle}</p>}
-                          {item.lastAccessedAtUtc && <p className="mt-1 text-[11px] text-slate-500">Truy cập gần nhất: {fmt(item.lastAccessedAtUtc)}</p>}
-                          {item.recentResults && item.recentResults.length > 0 && (
-                            <div className="mt-2 border-t border-slate-100 pt-2">
-                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Các lần làm được dùng</p>
-                              <div className="space-y-1">
+                        {/* Evidence summary: keep useful context visible without a dropdown. */}
+                        {(item.sectionTitle || item.lastAccessedAtUtc || item.attemptCount != null || item.recentResults?.length || item.observedProgressStatus) && (
+                          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
+                            {item.sectionTitle && item.sectionTitle !== item.title && (
+                              <span className="text-xs text-slate-500">
+                                Phần <span className="font-medium text-slate-700">{item.sectionTitle}</span>
+                              </span>
+                            )}
+                            {item.lastAccessedAtUtc && (
+                              <span className="text-xs text-slate-500">
+                                Ôn gần nhất <span className="font-medium text-slate-700">{fmt(item.lastAccessedAtUtc)}</span>
+                              </span>
+                            )}
+                            {item.attemptCount != null && (
+                              <span className="text-xs text-slate-500">
+                                Đã làm <span className="font-medium text-slate-700">{item.attemptCount} lần</span>
+                              </span>
+                            )}
+                            {!item.recentResults?.length && item.observedProgressStatus && (
+                              <span className="rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800">
+                                {progressStatusLabel(item.observedProgressStatus)}
+                              </span>
+                            )}
+                            {item.recentResults && item.recentResults.length > 0 && (
+                              <div className="flex w-full flex-wrap items-center gap-2">
+                                <span className="mr-0.5 text-xs text-slate-500">Kết quả gần đây</span>
                                 {item.recentResults.map((result, ri) => (
-                                  <div key={`${item.topicId}-r-${ri}`} className="flex items-center justify-between gap-3 text-[11px] text-slate-600">
+                                  <span
+                                    key={`${item.topicId}-r-${ri}`}
+                                    className="inline-flex items-center gap-2 rounded-md bg-slate-50 px-2.5 py-1 text-xs text-slate-600"
+                                  >
                                     <span>{result.recordedAtUtc ? fmt(result.recordedAtUtc) : `Lần ${ri + 1}`}</span>
-                                    <span className="font-medium text-slate-800">
+                                    <span className="font-semibold tabular-nums text-slate-800">
                                       {result.scorePercent}%
                                       {result.earnedMark != null && result.maximumMark != null
                                         ? ` · ${result.earnedMark}/${result.maximumMark} điểm` : ''}
                                     </span>
-                                  </div>
+                                  </span>
                                 ))}
                               </div>
-                            </div>
-                          )}
-                          {!item.recentResults?.length && item.observedProgressStatus && (
-                            <p className="mt-1 text-[11px] text-slate-500">Tiến độ: {progressStatusLabel(item.observedProgressStatus)}</p>
-                          )}
-                        </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                    </div>
-
-                    <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                      <span className="truncate text-[11px] text-slate-500">
-                        {isStuck ? 'Đề xuất theo hoạt động' : item.scorePercent != null ? 'Đề xuất theo kết quả + thời gian' : 'Đề xuất theo tiến độ'}
-                      </span>
-                      {href ? (
-                        <button
-                          type="button"
-                          onClick={() => router.push(href)}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
-                        >
-                          {item.actionLabel}
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </button>
-                      ) : (
-                        <span className="text-xs font-semibold text-slate-400">Chưa có liên kết</span>
-                      )}
                     </div>
                   </article>
                 );
@@ -917,7 +985,7 @@ export function ProgressTab({ course }: ProgressTabProps) {
           {
             label: 'Remaining',
             value: total - completed,
-            icon: Circle,
+            icon: ListChecks,
             color: 'text-[#9CA3AF]',
             bg: 'bg-[#F9FAFB]',
           },
