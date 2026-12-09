@@ -22,6 +22,7 @@ export interface BattleState {
   players: { userId: string; username: string; avatar?: string; score: number; answeredCount: number; streak: number; rocketUsed: boolean; isHost: boolean }[];
   results?: { userId: string; username: string; avatar?: string; score: number; correctCount: number; totalAnswerMilliseconds: number; rank: number }[];
   review?: { questionIndex: number; question: string; difficulty: "easy" | "medium" | "hard"; yourAnswer: string | null; correctAnswer: string; isCorrect: boolean | null; explanation: string | null }[];
+  playerReviews?: { userId: string; username: string; answers: NonNullable<BattleState["review"]> }[] | null;
   rematchBattleId?: string | null;
 }
 
@@ -33,7 +34,7 @@ export const quizBattleService = {
   join: async (code: string) => (await axiosInstance.post<BattleState>(`/quiz-battles/join/${encodeURIComponent(code)}`)).data,
   start: async (id: string) => (await axiosInstance.post<BattleState>(`/quiz-battles/${id}/start`)).data,
   end: async (id: string) => (await axiosInstance.post<BattleState>(`/quiz-battles/${id}/end`)).data,
-  advance: async (id: string) => (await axiosInstance.post<BattleState>(`/quiz-battles/${id}/advance`)).data,
+  advance: async (id: string, expectedQuestionIndex: number) => (await axiosInstance.post<BattleState>(`/quiz-battles/${id}/advance`, { expectedQuestionIndex })).data,
   rematch: async (id: string) => (await axiosInstance.post<BattleState>(`/quiz-battles/${id}/rematch`)).data,
   leave: async (id: string) => axiosInstance.delete(`/quiz-battles/${id}/leave`),
   get: async (id: string) => (await axiosInstance.get<BattleState>(`/quiz-battles/${id}`, { timeout: 10000 })).data,
