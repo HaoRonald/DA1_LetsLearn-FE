@@ -6,7 +6,7 @@ import { downloadFile } from "@/lib/utils";
 import { assignmentResponseApi, AssignmentResponseDTO } from "@/services/assignmentResponseService";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { aiAssignmentGradingApi, AiGradingJob, AssignmentRubric, getAiGradingError } from "@/services/aiAssignmentGradingService";
+import { aiAssignmentGradingApi, AiGradingJob, AssignmentRubric, getAiGradingError, AssignmentExtractionDocument, AssignmentExtractionSegment } from "@/services/aiAssignmentGradingService";
 
 interface TeacherAssignmentSubmissionsProps {
   assignment: TopicResponse;
@@ -520,15 +520,17 @@ export function TeacherAssignmentSubmissions({
                     {!aiRubric && <p className="-mt-3 mb-4 text-xs text-amber-700">Chưa có rubric; hãy thêm rubric trong phần cài đặt Assignment.</p>}
                     {aiJob && <div className="mb-5 rounded-xl border border-gray-200 bg-white p-3 text-sm">
                       <div className="flex items-center justify-between gap-2 font-semibold text-gray-700"><span>Trạng thái AI: {aiJob.status}</span><button type="button" title="Tải lại trạng thái" onClick={handleRefreshAiStatus} className="text-gray-500"><RefreshCw className="h-4 w-4" /></button></div>
+                      {aiJob.status === 'processing' && <p className="mt-1 text-xs text-indigo-700">{formatGradingStage(aiJob.processingStage)}</p>}
                       <p className="mt-1 text-xs text-gray-500">Tạo lúc {new Date(aiJob.createdAt).toLocaleString()}{aiJob.completedAt ? ` · Hoàn tất ${new Date(aiJob.completedAt).toLocaleString()}` : ''}</p>
                       {aiJob.startedAt && aiJob.completedAt && <p className="text-xs text-gray-500">Thời gian xử lý: {Math.max(0, Math.round((new Date(aiJob.completedAt).getTime() - new Date(aiJob.startedAt).getTime()) / 1000))} giây</p>}
-                      {aiJob.errorMessage && <p className="mt-2 text-xs text-red-600">{aiJob.errorMessage}{aiJob.errorCode === 'unsupported_file_type' && ' Chỉ hỗ trợ PDF có văn bản, DOCX và TXT; có thể chấm thủ công bên dưới.'}</p>}
+                      {aiJob.errorMessage && <p className="mt-2 text-xs text-red-600">{aiJob.errorMessage}{aiJob.errorCode === 'unsupported_file_type' && ' Định dạng AI hỗ trợ: PDF, ZIP, DOCX và TXT; có thể chấm thủ công bên dưới.'}</p>}
+                      <ExtractionReview job={aiJob} sourceFiles={fullResponse?.data.files ?? []} />
                       {aiJob.draft && <div className="mt-3 space-y-3 border-t pt-3">
                         <div className="flex items-center justify-between"><strong>Điểm đề xuất: {aiJob.draft.suggestedScore}/{aiRubric?.maxScore ?? 10}</strong><span className={`text-xs font-semibold ${aiJob.draft.reviewStatus === 'stale' ? 'text-red-600' : 'text-amber-700'}`}>{aiJob.draft.reviewStatus}</span></div>
                         {aiJob.draft.reviewStatus === 'pending' ? <>
                           <div className="space-y-2">{aiJob.draft.criterionResults.map(result => {
                             const criterion = aiRubric?.criteria.find(item => item.id.toLowerCase() === result.criterionId.toLowerCase());
-                            return <div key={result.criterionId} className="rounded-lg bg-gray-50 p-2 text-xs"><p className="font-bold">{criterion?.name ?? 'Tiêu chí'} · {result.score ?? '—'} / {criterion?.maxScore ?? '—'}</p>{result.feedback && <p className="mt-1 text-gray-600">{result.feedback}</p>}{result.evidence?.map((evidence, index) => <p key={index} className="mt-1 border-l-2 border-indigo-300 pl-2 italic text-gray-500">“{evidence.quote}”{evidence.page ? ` (trang ${evidence.page})` : ''}</p>)}</div>;
+                            return <div key={result.criterionId} className="rounded-lg bg-gray-50 p-2 text-xs"><p className="font-bold">{criterion?.name ?? 'Tiêu chí'} · {result.score ?? '—'} / {criterion?.maxScore ?? '—'}</p>{result.feedback && <p className="mt-1 text-gray-600">{result.feedback}</p>}{result.evidence?.map((evidence, index) => { const source = fullResponse?.data.files.find(file => file.id?.toLowerCase() === evidence.sourceId?.toLowerCase()); return <div key={index} className="mt-1 border-l-2 border-indigo-300 pl-2 italic text-gray-500">“{evidence.quote}”{evidence.relativePath && <p className="not-italic text-[11px]">Nguồn: {evidence.relativePath}{evidence.page ? ` · trang ${evidence.page}` : ''}</p>}{source?.downloadUrl && <a className="not-italic text-[11px] font-semibold text-indigo-700 underline" href={source.downloadUrl} target="_blank" rel="noreferrer">Mở tệp gốc: {source.name}</a>}</div>; })}</div>;
                           })}</div>
                           <p className="text-xs text-gray-600">{aiJob.draft.summaryFeedback}</p>
                           {aiJob.draft.strengths.length > 0 && <div className="text-xs"><p className="font-semibold text-green-700">Điểm tốt</p><ul className="list-disc pl-4 text-gray-600">{aiJob.draft.strengths.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
@@ -649,4 +651,47 @@ export function TeacherAssignmentSubmissions({
       </div>
     </div>
   );
+}
+
+function formatGradingStage(stage: string) {
+  const normalized = (stage || '').toLowerCase();
+  if (normalized.startsWith('validating_submission')) return 'Đang kiểm tra bài nộp';
+  if (normalized.startsWith('downloading')) return 'Đang tải bài nộp';
+  if (normalized.startsWith('validating_zip')) return 'Đang kiểm tra / giải nén ZIP';
+  if (normalized.startsWith('extracting_document')) return `Đang trích xuất tài liệu · ${stage.split(':').slice(2).join(':')}`;
+
+  if (normalized.startsWith('extracting_page')) return 'Reading PDF page';
+  if (normalized.startsWith('ocr_page')) return `Đang OCR trang ${stage.split(':').slice(1).join(' · ')}`;
+  if (normalized.startsWith('grading_ai')) return 'Đang chấm bằng AI';
+  if (normalized.startsWith('extraction_review_required')) return 'Cần giáo viên rà soát tài liệu';
+  return stage || 'Đang xử lý';
+}
+
+function ExtractionReview({ job, sourceFiles }: { job: AiGradingJob; sourceFiles: AssignmentResponseDTO['data']['files'] }) {
+  const manifest = job.extractionManifest;
+  const documents: AssignmentExtractionDocument[] = Array.isArray(manifest)
+    ? manifest
+    : manifest?.documents ?? [];
+  const segments: AssignmentExtractionSegment[] = Array.isArray(manifest) ? [] : manifest?.segments ?? [];
+  if (documents.length === 0 && segments.length === 0) return null;
+  return <details className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+    <summary className="cursor-pointer font-bold text-slate-700">Tài liệu đã xử lý ({documents.length})</summary>
+    <div className="mt-2 space-y-2">
+      {documents.map(document => {
+        const original = sourceFiles.find(file => file.id?.toLowerCase() === document.sourceId?.toLowerCase());
+        const related = segments.filter(segment => segment.documentId === document.documentId);
+        return <details key={document.documentId} className="rounded-md border border-slate-200 bg-white p-2">
+          <summary className="cursor-pointer"><span className="font-semibold">{document.relativePath}</span><span className={`ml-2 ${document.status === 'succeeded' ? 'text-emerald-700' : document.status === 'failed' ? 'text-red-700' : 'text-amber-700'}`}>{document.status}</span></summary>
+          {document.errorMessage && <p className="mt-1 text-red-700">{document.errorMessage}</p>}
+          {document.warnings?.map(warning => <p key={warning} className="mt-1 text-amber-700">Cảnh báo: {warning}</p>)}
+          {original?.downloadUrl && <a href={original.downloadUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block font-semibold text-indigo-700 underline">Mở tệp gốc: {original.name}</a>}
+          {related.map((segment, index) => <div key={`${segment.documentId}-${segment.pageNumber ?? 'doc'}-${index}`} className="mt-2 rounded bg-slate-50 p-2">
+            <p className="font-semibold text-slate-600">{segment.pageNumber ? `Trang ${segment.pageNumber}` : segment.fileType.toUpperCase()} · {segment.extractionMethod === 'ocr' ? 'OCR' : 'Đọc trực tiếp'}{segment.quality === 'warning' || segment.quality === 'low' ? ' · cần rà soát' : ''}{segment.ocrConfidence != null ? ` · độ tin cậy ${Math.round(segment.ocrConfidence)}%` : ''}</p>
+            {segment.warnings?.map(warning => <p key={warning} className="text-amber-700">{warning}</p>)}
+            <p className="mt-1 whitespace-pre-wrap break-words text-slate-600">{segment.text?.slice(0, 1200)}{segment.text?.length > 1200 ? '…' : ''}</p>
+          </div>)}
+        </details>;
+      })}
+    </div>
+  </details>;
 }

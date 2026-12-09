@@ -29,8 +29,18 @@ export interface AiGradingCriterionResult {
   criterionId: string;
   score?: number | null;
   feedback?: string | null;
-  evidence?: Array<{ quote?: string | null; page?: number | null }>;
+  evidence?: Array<{ quote?: string | null; page?: number | null; sourceId?: string | null; documentId?: string | null; relativePath?: string | null }>;
 }
+
+export interface AssignmentExtractionDocument {
+  documentId: string; sourceId: string; fileName: string; relativePath: string; fileType: string; contentHash: string;
+  status: string; errorCode?: string | null; errorMessage?: string | null; warnings: string[]; pages: number[];
+}
+export interface AssignmentExtractionSegment {
+  sourceId: string; documentId: string; fileName: string; relativePath: string; fileType: string; pageNumber?: number | null;
+  text: string; extractionMethod: string; quality: string; ocrConfidence?: number | null; warnings: string[];
+}
+export interface AssignmentExtractionManifest { extractorVersion?: string; ocrEngine?: string; ocrEngineVersion?: string; ocrLanguages?: string; documents: AssignmentExtractionDocument[]; segments: AssignmentExtractionSegment[] }
 
 export interface AiGradingDraft {
   draftId: string;
@@ -58,6 +68,8 @@ export interface AiGradingJob {
   createdAt: string;
   startedAt?: string | null;
   completedAt?: string | null;
+  processingStage: string;
+  extractionManifest: AssignmentExtractionManifest | AssignmentExtractionDocument[];
   draft?: AiGradingDraft | null;
 }
 
