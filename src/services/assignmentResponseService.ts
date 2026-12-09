@@ -1,6 +1,7 @@
 import axiosInstance from "@/lib/axios";
 
 export interface CloudinaryFile {
+  id?: string;
   name: string;
   displayUrl: string;
   downloadUrl: string;
