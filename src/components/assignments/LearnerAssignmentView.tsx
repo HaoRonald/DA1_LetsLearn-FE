@@ -10,7 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { downloadFile } from '@/lib/utils';
 import { TopicResponse } from '@/services/courseService';
 import { assignmentResponseApi, AssignmentResponseDTO, CloudinaryFile } from '@/services/assignmentResponseService';
-import { formatFileSize, isArchive, uploadMedia, uploadError, validateAssignmentUpload } from '@/lib/mediaUpload';
+import { formatFileSize, isArchive, uploadMedia, uploadError, validateUpload } from '@/lib/mediaUpload';
 import { aiAssignmentGradingApi, getAiGradingError, PublishedAssignmentGrade } from '@/services/aiAssignmentGradingService';
 
 interface LearnerAssignmentViewProps {
@@ -123,7 +123,7 @@ function StudentAssignmentSession({ assignment, courseId }: LearnerAssignmentVie
   const addFiles = (files: File[]) => {
     if (isSaving) return;
     const validFiles = files.filter(file => {
-      const error = validateAssignmentUpload(file);
+      const error = validateUpload(file);
       if (error) toast.error(error);
       return !error;
     });
@@ -349,7 +349,6 @@ function StudentAssignmentSession({ assignment, courseId }: LearnerAssignmentVie
                     type="file" 
                     ref={fileInputRef} 
                     multiple 
-                    accept=".pdf,.zip,.docx,.txt"
                     disabled={isSaving}
                     aria-label="Chọn file bài nộp"
                     className="hidden" 
@@ -359,8 +358,8 @@ function StudentAssignmentSession({ assignment, courseId }: LearnerAssignmentVie
                     <UploadCloud className="w-6 h-6 text-[#374151] group-hover:text-blue-500" />
                   </div>
                   <p className="text-[15px] font-semibold text-slate-800 mb-2">Kéo thả bài làm vào đây</p>
-                  <p className="text-sm text-slate-600">Hỗ trợ PDF (kể cả bản scan), ZIP, DOCX và TXT.</p>
-                  <p className="text-xs text-slate-500 mt-1 mb-5">Tối đa 25 MB mỗi file. PDF scan cần rõ nét, không bị cắt hoặc nghiêng quá nhiều.</p>
+                  <p className="text-sm text-slate-600">Hỗ trợ file nén ZIP, RAR, 7z và tài liệu, hình ảnh, video.</p>
+                  <p className="text-xs text-slate-500 mt-1 mb-5">Tối đa 50 MB mỗi file. Có thể chọn nhiều file.</p>
                   <button type="button" onClick={handleFileClick} disabled={isSaving} className="flex items-center gap-2 bg-[#3B82F6] hover:bg-blue-600 transition-colors text-white px-5 py-2 rounded-lg text-[14px] font-semibold shadow-sm disabled:opacity-50">
                     <Paperclip className="w-4 h-4" />
                     Chọn file
