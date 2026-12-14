@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Crown, LoaderCircle, Medal, Minus, Plus, Radio, Rocket, Swords, Timer, Trophy, Users, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Crown, LoaderCircle, Medal, Minus, Plus, Radio, Rocket, Swords, Timer, Trophy, Users, Zap } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { courseApi, type CourseResponse } from "@/services/courseService";
@@ -40,6 +40,7 @@ function QuizBattleAccount() {
 
 function QuizBattleRoom({ user }: { user: User }) {
   const { battle, busy, error, live, secondsLeft, startsIn, myAnswer, answeredCurrentQuestion, run: act, answer, leave, close, setError } = useQuizBattle(user.id);
+  const previousRanks = useRef(new Map<string, number>());
   const [courses, setCourses] = useState<CourseResponse[]>([]);
   const [code, setCode] = useState("");
   const [courseId, setCourseId] = useState("");
@@ -84,6 +85,11 @@ function QuizBattleRoom({ user }: { user: User }) {
     }).catch(e => { if (alive) setError(battleError(e)); });
     return () => { alive = false; };
   }, [courseId, setError]);
+
+  useEffect(() => {
+    if (!battle || battle.status !== "active") return;
+    previousRanks.current = new Map(battle.players.map((player, index) => [player.userId, index + 1] as const));
+  }, [battle]);
 
   const copyCode = async () => {
     if (!battle) return;
@@ -209,9 +215,37 @@ function QuizBattleRoom({ user }: { user: User }) {
           </section>
 
           {battle.status === "active" && <aside className="rounded-3xl border border-white/10 bg-[#0d1019]/95 p-5 text-white ">
-            <div className="mb-4 flex items-center justify-between"><h3 className="flex items-center gap-2 font-bold text-white"><Users className="h-4 w-4 text-slate-200" />Players</h3><span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-xs font-semibold text-slate-300">{battle.players.length} joined</span></div>
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h3 className="flex items-center gap-2 font-bold text-white"><Trophy className="h-4 w-4 text-amber-300" />Live leaderboard</h3>
+                <p className="mt-1 text-xs text-slate-400">Rankings update as scores change</p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-xs font-semibold text-slate-300"><span className={`h-1.5 w-1.5 rounded-full ${live ? "animate-pulse bg-emerald-400" : "bg-slate-500"}`} />{battle.players.length} players</span>
+            </div>
             {isHost && <div className="mb-3 rounded-xl border border-slate-200/10 bg-slate-300/[0.06] p-3"><p className="flex items-center gap-2 text-sm font-semibold text-slate-100"><Crown className="h-4 w-4 text-amber-300" />Teacher · Host</p><p className="mt-1 text-xs text-slate-400">You manage the room and view live progress.</p></div>}
-            <div className="max-h-[55vh] space-y-2 overflow-y-auto">{battle.players.map((player) => { const currentUser = player.userId === user.id; const answeredCurrent = player.answeredCount > battle.currentQuestionIndex; return <div key={player.userId} className={`rounded-xl border p-3 ${currentUser ? "border-slate-200/20 bg-slate-300/[0.07]" : "border-white/[0.06] bg-white/[0.025]"}`}><div className="flex items-center gap-3"><BattleMascot userId={player.userId} username={player.username} avatar={player.avatar} className="h-9 w-9" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-white">{player.username}{currentUser ? " (you)" : ""}</p><p className="mt-0.5 text-xs text-slate-300">{answeredCurrent ? "Answered · waiting" : "Thinking"}</p></div><div className="text-right"><p className="text-sm font-bold text-white">{player.score}</p><p className="text-[10px] text-slate-300">{player.streak > 1 ? `🔥 ${player.streak} streak` : "pts"}</p></div></div><div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className={`h-full ${answeredCurrent ? "bg-emerald-300" : "bg-slate-300/70"}`} style={{ width: `${Math.min(100, answeredCurrent ? 100 : (battle.durationSeconds - secondsLeft) / battle.durationSeconds * 100)}%` }} /></div></div>; })}</div>
+            <div aria-label="Live player rankings" aria-live="polite" className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
+              {battle.players.map((player, index) => {
+                const currentUser = player.userId === user.id;
+                const answeredCurrent = player.answeredCount > battle.currentQuestionIndex;
+                const rank = index + 1;
+                const previousRank = previousRanks.current.get(player.userId);
+                const rankChange = previousRank === undefined ? 0 : previousRank - rank;
+                const rankStyle = rank === 1 ? "border-amber-300/30 bg-amber-300/10 text-amber-200" : rank === 2 ? "border-slate-300/25 bg-slate-200/[0.08] text-slate-200" : rank === 3 ? "border-orange-300/25 bg-orange-300/[0.08] text-orange-200" : "border-white/[0.08] bg-white/[0.04] text-slate-300";
+                return <div key={player.userId} className={`rounded-xl border p-3 transition-colors duration-300 ${currentUser ? "border-slate-200/20 bg-slate-300/[0.07]" : "border-white/[0.06] bg-white/[0.025]"}`}>
+                  <div className="flex items-center gap-2.5">
+                    <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border text-xs font-black tabular-nums ${rankStyle}`}>#{rank}</div>
+                    <BattleMascot userId={player.userId} username={player.username} avatar={player.avatar} className="h-9 w-9" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-white">{player.username}{currentUser ? " (you)" : ""}</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-300">{answeredCurrent ? <><span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />Answered</> : <><span className="h-1.5 w-1.5 rounded-full bg-slate-500" />Thinking</>}{player.streak > 1 && <span className="ml-1 text-amber-200">· {player.streak} streak</span>}</p>
+                    </div>
+                    <div className="min-w-[52px] text-right"><p className="text-sm font-bold tabular-nums text-white">{player.score}</p><p className="text-[10px] text-slate-400">points</p></div>
+                  </div>
+                  {rankChange !== 0 && <div className={`mt-2 flex justify-end ${rankChange > 0 ? "text-emerald-300" : "text-rose-300"}`}><span className="inline-flex items-center gap-1 rounded-md bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-bold"><span className="sr-only">{rankChange > 0 ? "Moved up" : "Moved down"} {Math.abs(rankChange)} {Math.abs(rankChange) === 1 ? "place" : "places"}</span>{rankChange > 0 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}{Math.abs(rankChange)}</span></div>}
+                  <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className={`h-full transition-[width] duration-500 ${answeredCurrent ? "bg-emerald-300" : "bg-slate-300/70"}`} style={{ width: `${Math.min(100, answeredCurrent ? 100 : (battle.durationSeconds - secondsLeft) / battle.durationSeconds * 100)}%` }} /></div>
+                </div>;
+              })}
+            </div>
             <HostAnswerReviews rows={battle.playerReviews ?? []} active />
             <div className="mt-4 rounded-xl border border-white/[0.06] bg-white/[0.025] p-3"><p className="flex items-center gap-2 text-xs font-semibold text-slate-200"><Zap className="h-3.5 w-3.5 text-amber-300" />Scoring</p><p className="mt-1 text-xs leading-5 text-slate-400">Correct answers earn 100 points. Streaks add up to +100; one rocket per player adds +50 to a correct answer.</p></div>
           </aside>}

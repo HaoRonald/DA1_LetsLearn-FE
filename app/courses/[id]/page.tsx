@@ -15,6 +15,8 @@ import { DashboardTab } from '@/components/courses/DashboardTab';
 import AiQuestionGenerationPage from '@/components/ai-questions/AiQuestionGenerationPage';
 import { ProgressTab } from '@/components/courses/ProgressTab';
 import { StudentProgressTab } from '@/components/courses/StudentProgressTab';
+import { CourseFinalExamCard } from '@/components/courses/CourseFinalExamCard';
+import { FinalExamSettings } from '@/components/courses/FinalExamSettings';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function CourseDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -74,6 +76,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
   return (
     <MainLayout>
       <div className="flex flex-col h-full bg-white relative">
+        <div className="px-4 pt-5 md:px-6 lg:px-8"><CourseFinalExamCard courseId={course.id} /></div>
         <Tabs defaultValue="course" className="w-full flex-1 flex flex-col">
           
           {/* Header sticky block for the tabs */}
@@ -131,6 +134,8 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
                 </TabsTrigger>
               )}
 
+              {canViewStudentProgress && <TabsTrigger value="final-exam" className="flex-none w-auto bg-transparent h-auto px-2 pb-1.5 pt-1 text-[13px] md:text-[14px] font-bold text-[#9CA3AF] hover:text-[#6B7280] data-[state=active]:text-[#3B82F6] data-[state=active]:bg-transparent data-[state=active]:border-b-[3px] data-[state=active]:border-[#3B82F6] data-[state=active]:shadow-none rounded-sm transition-all">Final Exam</TabsTrigger>}
+
             </TabsList>
           </div>
 
@@ -164,6 +169,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
                 <StudentProgressTab course={course} />
               </TabsContent>
             )}
+            {canViewStudentProgress && <TabsContent value="final-exam" className="mt-0 outline-none"><FinalExamSettings course={course} /></TabsContent>}
           </div>
 
         </Tabs>

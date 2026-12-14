@@ -21,18 +21,21 @@ export const metadata: Metadata = {
 };
 
 import { Toaster } from 'sonner';
+import { QueryProvider } from '@/components/providers/QueryProvider';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi" suppressHydrationWarning>
       <body className={`${nunito.variable} min-h-screen flex flex-col font-sans antialiased text-[#000000]`}>
         <AuthProvider>
+          <QueryProvider>
           {/* <Navbar /> */}
           <main className="flex-1">
             {children}
           </main>
           {/* <Footer /> */}
           <Toaster richColors position="top-center" />
+          </QueryProvider>
         </AuthProvider>
       </body>
     </html>

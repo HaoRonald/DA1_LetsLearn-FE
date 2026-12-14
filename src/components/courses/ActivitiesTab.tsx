@@ -40,7 +40,7 @@ export function ActivitiesTab({ course }: ActivitiesTabProps) {
   // Flatten all topics from all sections that are activities
   const allActivities =
     course.sections?.flatMap((section) =>
-      (section.topics || [])
+      (section.topics || []).filter((topic) => !topic.isFinalExam)
         .filter(
           (topic) =>
             (topic.type?.toLowerCase() === "assignment" ||
@@ -81,7 +81,7 @@ export function ActivitiesTab({ course }: ActivitiesTabProps) {
 
       <div className="space-y-8 md:space-y-12">
         {course.sections?.map((section) => {
-          const sectionActivities = (section.topics || []).filter(
+          const sectionActivities = (section.topics || []).filter((topic) => !topic.isFinalExam).filter(
             (t: any) =>
               (t.type?.toLowerCase() === "assignment" ||
                 t.type?.toLowerCase() === "quiz" ||

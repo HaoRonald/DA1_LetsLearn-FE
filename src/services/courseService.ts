@@ -13,6 +13,7 @@ export interface TopicResponse {
   title: string;
   type: 'quiz' | 'assignment' | 'meeting' | 'page' | 'file' | 'link';
   data?: any;
+  isFinalExam?: boolean;
   sectionId: string;  // Guid
 }
 

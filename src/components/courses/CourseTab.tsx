@@ -528,7 +528,7 @@ export function CourseTab({ course, onUpdate }: CourseTabProps) {
 
                     <div className="space-y-1">
                       {section.topics && section.topics.length > 0 ? (
-                        section.topics.map((topic) => (
+                        section.topics.filter((topic) => !topic.isFinalExam).map((topic) => (
                           <div
                             key={topic.id}
                             onClick={() => handleTopicClick(topic)}

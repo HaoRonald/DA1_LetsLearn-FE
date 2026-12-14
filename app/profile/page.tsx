@@ -11,6 +11,7 @@ import {
   Loader2,
   ChevronRight,
   Layout,
+  Award,
 } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
 import { userService, UserProfile } from "@/services/userService";
@@ -165,6 +166,9 @@ export default function ProfilePage() {
                 </p>
                 <button className="flex items-center gap-2 text-sm font-bold text-blue-400 hover:text-blue-300 transition-colors">
                   View my courses <ChevronRight className="w-4 h-4" />
+                </button>
+                <button onClick={() => { window.location.href = '/certificates'; }} className="flex items-center gap-2 text-sm font-bold text-amber-300 hover:text-amber-200 transition-colors">
+                  My certificates <Award className="w-4 h-4" />
                 </button>
               </div>
               <Layout className="absolute -bottom-6 -right-6 w-32 h-32 text-white/5 rotate-12" />
